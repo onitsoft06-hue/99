@@ -1,0 +1,16 @@
+# 윈도우 및 맥 운영체제 임시 파일이 깃허브에 올라가지 않도록 제외합니다
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# 에디터 설정 폴더 및 Vercel 로컬 인증 폴더 제외
+.vscode/
+.idea/
+.vercel/
+
+# 비밀번호나 API 키 등이 담길 수 있는 환경변수 파일 제외 (보안 보호)
+.env
+.env.*
+
+# 깃허브 주소 메모용 임시 파일 제외
+github_url.txt
