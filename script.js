@@ -1,43 +1,50 @@
 /* ==========================================================================
-   신나는 구구단 모험 - 전체 동작 스크립트 (script.js)
+   신나는 구구단·20단 모험 - 전체 동작 스크립트 (script.js)
+   2단~20단 선택과 곱하는 수 범위(×9까지 / ×20까지)를 모두 지원합니다.
    [보안 원칙] 해킹(XSS 스크립트 삽입) 방지를 위해 innerHTML을 절대 사용하지 않고,
    오직 안전한 textContent, createElement, 숫자 정규식 검증만 사용합니다.
    ========================================================================== */
 
-'use strict'; // 실수로 잘못된 변수를 사용하는 것을 막아주는 안전 모드입니다.
+'use strict';
 
 /* --------------------------------------------------------------------------
-   1. 게임 설정 및 현재 진행 상태를 기억하는 변수(상자)들
+   1. 단 묶음 상수 및 게임 설정/상태 변수
    -------------------------------------------------------------------------- */
+const ALL_DANS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+const BASIC_DANS = [2, 3, 4, 5, 6, 7, 8, 9];
+const ADVANCED_DANS = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+
 const gameConfig = {
-    selectedDans: [2, 3, 4, 5, 6, 7, 8, 9], // 현재 선택된 단 목록 (기본값: 2~9단 전체)
-    isAllDan: true,                         // '전체 랜덤' 버튼이 켜져 있는지 여부
-    mode: 'count',                          // 'count'(10문제 도전) 또는 'time'(60초 타임어택)
-    inputType: 'choice',                    // 'choice'(객관식 클릭) 또는 'typing'(주관식 입력)
-    totalQuestions: 10,                     // 10문제 도전 모드의 총 문제 수
-    perQuestionSeconds: 10,                 // 10문제 도전 모드에서 한 문제당 주어지는 제한 시간(초)
-    timeAttackSeconds: 60,                  // 60초 타임어택 모드의 전체 제한 시간(초)
-    soundEnabled: true                      // 효과음 켜짐/꺼짐 상태
+    selectedDans: [...ALL_DANS],    // 현재 선택된 단 목록 (기본값: 2~20단 전체)
+    activePreset: 'all',            // 'all'(2~20단), 'basic'(2~9단), 'advanced'(10~20단), 'custom'(직접 선택)
+    maxMultiplier: 9,               // 뒤에 곱하는 숫자의 최대값: 9 (×1~×9) 또는 20 (×1~×20)
+    mode: 'count',                  // 'count'(10문제 도전) 또는 'time'(60초 타임어택)
+    inputType: 'choice',            // 'choice'(객관식 클릭) 또는 'typing'(주관식 입력)
+    totalQuestions: 10,             // 10문제 도전 모드의 총 문제 수
+    basicQuestionSeconds: 10,       // 한 자리 구구단 문제의 제한 시간(10초)
+    advancedQuestionSeconds: 15,    // 10 이상 두 자리 곱셈 문제의 여유 제한 시간(15초)
+    timeAttackSeconds: 60,          // 60초 타임어택 모드의 전체 제한 시간(60초)
+    soundEnabled: true              // 효과음 켜짐/꺼짐 상태
 };
 
 const gameState = {
-    isPlaying: false,           // 현재 게임이 진행 중인지 여부
-    isChecking: false,          // 정답 채점 연출 중 중복 클릭을 막는 안전 잠금장치
-    questionNumber: 0,          // 현재 몇 번째 문제인지
-    score: 0,                   // 현재 점수
-    combo: 0,                   // 연속 정답 횟수 (콤보)
-    maxCombo: 0,                // 이번 판 최고 콤보 기록
-    correctCount: 0,            // 맞힌 문제 개수
-    totalAnswered: 0,           // 지금까지 푼 전체 문제 개수
-    currentDan: 2,              // 현재 문제의 앞 숫자 (단)
-    currentMultiplier: 1,       // 현재 문제의 뒤 숫자 (곱하는 수)
-    currentAnswer: 2,           // 현재 문제의 정답
-    lastQuestionKey: '',        // 직전 문제가 또 연속으로 나오는 것을 막기 위한 기록
-    wrongAnswers: [],           // 틀린 문제를 기록해 두는 배열 (오답 복습 노트용)
-    remainingMs: 0,             // 현재 타이머에 남은 시간(밀리초)
-    totalDurationMs: 0,         // 현재 타이머의 전체 기준 시간(밀리초)
-    timerIntervalId: null,      // 실시간 타이머 반복 실행 ID
-    nextQuestionTimeoutId: null // 다음 문제로 넘어가기 전 대기 타이머 ID
+    isPlaying: false,
+    isChecking: false,
+    questionNumber: 0,
+    score: 0,
+    combo: 0,
+    maxCombo: 0,
+    correctCount: 0,
+    totalAnswered: 0,
+    currentDan: 2,
+    currentMultiplier: 1,
+    currentAnswer: 2,
+    lastQuestionKey: '',
+    wrongAnswers: [],
+    remainingMs: 0,
+    totalDurationMs: 0,
+    timerIntervalId: null,
+    nextQuestionTimeoutId: null
 };
 
 /* --------------------------------------------------------------------------
@@ -45,7 +52,6 @@ const gameState = {
    -------------------------------------------------------------------------- */
 let audioCtx = null;
 
-// 소리 장치를 안전하게 준비하는 함수
 function ensureAudioContext() {
     if (!gameConfig.soundEnabled) {
         return null;
@@ -63,12 +69,10 @@ function ensureAudioContext() {
         }
         return audioCtx;
     } catch (err) {
-        // 스피커가 없는 PC에서도 게임이 멈추지 않도록 안전하게 무시합니다.
         return null;
     }
 }
 
-// 짧은 음표 하나를 부드럽게 울려주는 도우미 함수
 function playTone(frequency, startTimeOffset, duration, waveType = 'sine', volume = 0.14) {
     const ctx = ensureAudioContext();
     if (!ctx) {
@@ -81,7 +85,6 @@ function playTone(frequency, startTimeOffset, duration, waveType = 'sine', volum
         oscillator.type = waveType;
         oscillator.frequency.setValueAtTime(frequency, ctx.currentTime + startTimeOffset);
 
-        // 소리가 뚝 끊기지 않고 맑게 사라지도록 볼륨을 부드럽게 줄입니다.
         gainNode.gain.setValueAtTime(volume, ctx.currentTime + startTimeOffset);
         gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + startTimeOffset + duration);
 
@@ -91,11 +94,10 @@ function playTone(frequency, startTimeOffset, duration, waveType = 'sine', volum
         oscillator.start(ctx.currentTime + startTimeOffset);
         oscillator.stop(ctx.currentTime + startTimeOffset + duration);
     } catch (err) {
-        // 오디오 재생 오류가 발생해도 게임 진행에는 영향을 주지 않습니다.
+        // 오디오 장치가 없는 환경에서도 게임이 멈추지 않도록 보호합니다.
     }
 }
 
-// 상황별 효과음 재생 함수 ('click', 'correct', 'wrong', 'finish')
 function playSound(type) {
     if (!gameConfig.soundEnabled) {
         return;
@@ -103,16 +105,13 @@ function playSound(type) {
     if (type === 'click') {
         playTone(660, 0, 0.06, 'sine', 0.08);
     } else if (type === 'correct') {
-        // 정답: 도 - 미 - 솔 밝게 올라가는 화음
         playTone(523.25, 0.0, 0.12, 'triangle', 0.15);
         playTone(659.25, 0.08, 0.12, 'triangle', 0.15);
         playTone(783.99, 0.16, 0.22, 'triangle', 0.16);
     } else if (type === 'wrong') {
-        // 오답: 부드럽게 낮아지는 알림음
         playTone(260, 0.0, 0.14, 'sine', 0.14);
         playTone(195, 0.12, 0.24, 'sine', 0.14);
     } else if (type === 'finish') {
-        // 게임 완료: 축하 팡파르
         playTone(523.25, 0.0, 0.12, 'triangle', 0.14);
         playTone(659.25, 0.1, 0.12, 'triangle', 0.14);
         playTone(783.99, 0.2, 0.12, 'triangle', 0.14);
@@ -121,7 +120,7 @@ function playSound(type) {
 }
 
 /* --------------------------------------------------------------------------
-   3. HTML 화면 요소들을 자바스크립트로 찾아 연결하기
+   3. HTML 화면 요소 연결하기
    -------------------------------------------------------------------------- */
 const startScreen = document.getElementById('start-screen');
 const gameScreen = document.getElementById('game-screen');
@@ -129,8 +128,10 @@ const resultScreen = document.getElementById('result-screen');
 
 const soundToggleBtn = document.getElementById('sound-toggle-btn');
 
-const btnDanAll = document.getElementById('btn-dan-all');
-const danButtons = document.querySelectorAll('.dan-btn:not(#btn-dan-all)');
+const selectedDanSummary = document.getElementById('selected-dan-summary');
+const presetButtons = document.querySelectorAll('.preset-btn');
+const unitDanButtons = document.querySelectorAll('.unit-dan-btn');
+const rangeButtons = document.querySelectorAll('.range-btn');
 const modeButtons = document.querySelectorAll('.mode-btn');
 const inputTypeButtons = document.querySelectorAll('.input-type-btn');
 const startBtn = document.getElementById('start-btn');
@@ -170,7 +171,6 @@ function showScreen(targetScreen) {
     targetScreen.classList.remove('hidden');
 }
 
-// 실행 중인 모든 타이머를 깨끗하게 멈추어 중복 작동 버그를 방지합니다.
 function clearAllTimers() {
     if (gameState.timerIntervalId !== null) {
         clearInterval(gameState.timerIntervalId);
@@ -183,7 +183,7 @@ function clearAllTimers() {
 }
 
 /* --------------------------------------------------------------------------
-   5. 시작 화면: 단 선택 및 모드 설정 버튼 동작
+   5. 시작 화면: 2~20단 선택, 곱셈 범위(×9/×20), 모드 설정 동작
    -------------------------------------------------------------------------- */
 soundToggleBtn.addEventListener('click', () => {
     gameConfig.soundEnabled = !gameConfig.soundEnabled;
@@ -193,33 +193,73 @@ soundToggleBtn.addEventListener('click', () => {
     }
 });
 
-btnDanAll.addEventListener('click', () => {
-    playSound('click');
-    selectAllDansMode();
-});
-
-function selectAllDansMode() {
-    gameConfig.isAllDan = true;
-    gameConfig.selectedDans = [2, 3, 4, 5, 6, 7, 8, 9];
-    btnDanAll.classList.add('active');
-    danButtons.forEach((btn) => {
-        btn.classList.remove('active');
-    });
+// 현재 어떤 단이 선택되어 있는지 소제목 옆 안내 문구를 알기 쉽게 갱신합니다.
+function updateDanSummaryText() {
+    if (gameConfig.activePreset === 'all') {
+        selectedDanSummary.textContent = '(현재: 2~20단 전체)';
+    } else if (gameConfig.activePreset === 'basic') {
+        selectedDanSummary.textContent = '(현재: 구구단 2~9단)';
+    } else if (gameConfig.activePreset === 'advanced') {
+        selectedDanSummary.textContent = '(현재: 심화 10~20단)';
+    } else {
+        const listText = gameConfig.selectedDans.length <= 5
+            ? `${gameConfig.selectedDans.join(', ')}단`
+            : `${gameConfig.selectedDans.length}개 단 선택됨`;
+        selectedDanSummary.textContent = `(현재: ${listText})`;
+    }
 }
 
-// 개별 단(2단 ~ 9단) 버튼 클릭 시 복수 선택/해제 지원
-danButtons.forEach((btn) => {
+// 빠른 범위 묶음 버튼(전체 2~20단 / 구구단 2~9단 / 심화 10~20단) 적용 함수
+function applyDanPreset(presetName) {
+    gameConfig.activePreset = presetName;
+
+    if (presetName === 'basic') {
+        gameConfig.selectedDans = [...BASIC_DANS];
+    } else if (presetName === 'advanced') {
+        gameConfig.selectedDans = [...ADVANCED_DANS];
+    } else {
+        gameConfig.activePreset = 'all';
+        gameConfig.selectedDans = [...ALL_DANS];
+    }
+
+    // 묶음 버튼 선택 표시 갱신
+    presetButtons.forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.preset === gameConfig.activePreset);
+    });
+
+    // 개별 단 버튼은 선택 표시를 꺼서 화면을 깔끔하게 유지합니다.
+    unitDanButtons.forEach((btn) => {
+        btn.classList.remove('active');
+    });
+
+    updateDanSummaryText();
+}
+
+// 빠른 범위 묶음 버튼 클릭 이벤트
+presetButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+        const preset = btn.dataset.preset;
+        if (preset === 'all' || preset === 'basic' || preset === 'advanced') {
+            playSound('click');
+            applyDanPreset(preset);
+        }
+    });
+});
+
+// 개별 단(2단 ~ 20단) 버튼 클릭 이벤트 (원하는 단만 여러 개 조합 가능)
+unitDanButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
         const danNumber = Number.parseInt(btn.dataset.dan, 10);
-        if (Number.isNaN(danNumber) || danNumber < 2 || danNumber > 9) {
+        if (Number.isNaN(danNumber) || danNumber < 2 || danNumber > 20) {
             return;
         }
         playSound('click');
 
-        if (gameConfig.isAllDan) {
-            gameConfig.isAllDan = false;
+        // 묶음 프리셋 상태였다면 개별 선택 모드로 전환합니다.
+        if (gameConfig.activePreset !== 'custom') {
+            gameConfig.activePreset = 'custom';
             gameConfig.selectedDans = [];
-            btnDanAll.classList.remove('active');
+            presetButtons.forEach((pBtn) => pBtn.classList.remove('active'));
         }
 
         if (gameConfig.selectedDans.includes(danNumber)) {
@@ -231,12 +271,30 @@ danButtons.forEach((btn) => {
             btn.classList.add('active');
         }
 
+        // 모든 개별 단을 해제하면 안전하게 '전체 (2~20단)'으로 되돌립니다.
         if (gameConfig.selectedDans.length === 0) {
-            selectAllDansMode();
+            applyDanPreset('all');
+        } else {
+            updateDanSummaryText();
         }
     });
 });
 
+// 뒤에 곱하는 숫자 범위 선택 (× 9까지 / × 20까지)
+rangeButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+        const maxMul = Number.parseInt(btn.dataset.maxMul, 10);
+        if (maxMul !== 9 && maxMul !== 20) {
+            return;
+        }
+        playSound('click');
+        gameConfig.maxMultiplier = maxMul;
+        rangeButtons.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+    });
+});
+
+// 게임 진행 방식 선택 (10문제 도전 / 60초 타임어택)
 modeButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
         const selectedMode = btn.dataset.mode;
@@ -250,6 +308,7 @@ modeButtons.forEach((btn) => {
     });
 });
 
+// 정답 입력 방식 선택 (객관식 / 주관식)
 inputTypeButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
         const selectedInput = btn.dataset.input;
@@ -264,7 +323,7 @@ inputTypeButtons.forEach((btn) => {
 });
 
 /* --------------------------------------------------------------------------
-   6. 타이머 막대 작동 로직 (10문제 문제별 타이머 & 60초 타임어택 공용)
+   6. 타이머 막대 작동 로직 (두 자리 곱셈은 암산 시간을 배려해 15초 부여)
    -------------------------------------------------------------------------- */
 function updateTimerBarUI() {
     const ratio = gameState.totalDurationMs > 0
@@ -281,20 +340,24 @@ function updateTimerBarUI() {
         timerBar.classList.add('warning');
     }
 
-    // 60초 타임어택 모드일 때는 상단 남은 시간(초) 표시도 함께 갱신합니다.
     if (gameConfig.mode === 'time') {
         const remainSec = Math.ceil(gameState.remainingMs / 1000);
         progressText.textContent = `⏱️ ${remainSec}초 남음 (${gameState.totalAnswered}문제)`;
     }
 }
 
-// 10문제 도전 모드: 각 문제마다 10초 타이머 시작
 function startQuestionTimer() {
     if (gameState.timerIntervalId !== null) {
         clearInterval(gameState.timerIntervalId);
     }
 
-    gameState.totalDurationMs = gameConfig.perQuestionSeconds * 1000;
+    // 10단 이상이거나 곱하는 수가 10 이상이면 암산 시간 15초, 기본 구구단은 10초 부여
+    const isTwoDigitProblem = (gameState.currentDan >= 10 || gameState.currentMultiplier >= 10);
+    const limitSeconds = isTwoDigitProblem
+        ? gameConfig.advancedQuestionSeconds
+        : gameConfig.basicQuestionSeconds;
+
+    gameState.totalDurationMs = limitSeconds * 1000;
     gameState.remainingMs = gameState.totalDurationMs;
     updateTimerBarUI();
 
@@ -316,7 +379,6 @@ function startQuestionTimer() {
     }, tickMs);
 }
 
-// 60초 타임어택 모드: 게임 전체 60초 타이머 시작
 function startTimeAttackTimer() {
     if (gameState.timerIntervalId !== null) {
         clearInterval(gameState.timerIntervalId);
@@ -342,7 +404,6 @@ function startTimeAttackTimer() {
     }, tickMs);
 }
 
-// 10문제 도전 모드에서 시간 안에 답을 못 골랐을 때의 처리
 function handleQuestionTimeout() {
     if (!gameState.isPlaying || gameState.isChecking) {
         return;
@@ -352,7 +413,6 @@ function handleQuestionTimeout() {
     gameState.totalAnswered += 1;
     gameState.combo = 0;
 
-    // 오답 노트에 '시간 초과'(userAnswer: null)로 기록합니다.
     gameState.wrongAnswers.push({
         dan: gameState.currentDan,
         multiplier: gameState.currentMultiplier,
@@ -409,7 +469,6 @@ function startGame() {
 
     showScreen(gameScreen);
 
-    // 60초 타임어택 모드는 게임 시작과 동시에 60초 전체 타이머를 가동합니다.
     if (gameConfig.mode === 'time') {
         startTimeAttackTimer();
     }
@@ -432,14 +491,13 @@ function updateStatusBar() {
 }
 
 /* --------------------------------------------------------------------------
-   8. 구구단 문제 출제 및 객관식 보기 생성 로직
+   8. 2~20단 문제 출제 및 두 자리 곱셈 맞춤형 4지선다 보기 생성
    -------------------------------------------------------------------------- */
 function generateNextQuestion() {
     if (!gameState.isPlaying) {
         return;
     }
 
-    // 10문제 도전 모드에서 10문제를 모두 풀었다면 결과를 보여줍니다.
     if (gameConfig.mode === 'count' && gameState.questionNumber >= gameConfig.totalQuestions) {
         endGame();
         return;
@@ -454,16 +512,16 @@ function generateNextQuestion() {
         ? '알맞은 정답 버튼을 눌러보세요!'
         : '정답 숫자를 입력하고 엔터(Enter)나 확인을 누르세요!';
 
-    // 직전 문제와 중복되지 않도록 새 구구단 문제를 뽑습니다.
     let dan = 2;
     let multiplier = 1;
     let questionKey = '';
     let safetyRetry = 0;
 
+    // 선택한 단(2~20단)과 곱하는 수 범위(1~9 또는 1~20) 안에서 직전 문제와 겹치지 않게 출제
     do {
         const randomDanIndex = Math.floor(Math.random() * gameConfig.selectedDans.length);
         dan = gameConfig.selectedDans[randomDanIndex];
-        multiplier = Math.floor(Math.random() * 9) + 1;
+        multiplier = Math.floor(Math.random() * gameConfig.maxMultiplier) + 1;
         questionKey = `${dan}x${multiplier}`;
         safetyRetry += 1;
     } while (questionKey === gameState.lastQuestionKey && safetyRetry < 10);
@@ -485,26 +543,30 @@ function generateNextQuestion() {
         answerInput.focus();
     }
 
-    // 10문제 도전 모드일 때는 매 문제마다 10초 제한 시간 막대를 새로 시작합니다.
     if (gameConfig.mode === 'count') {
         startQuestionTimer();
     }
 }
 
-// 정답과 헷갈리기 쉬운 구구단 오답 3개를 섞어 4지선다 보기를 만듭니다.
+// 20x20(=400)까지 자연스럽고 교육적인 오답 보기를 생성합니다.
 function setupMultipleChoices(dan, multiplier, correctAnswer) {
     const choiceSet = new Set([correctAnswer]);
 
+    // 일의 자리만 보고 찍지 못하도록 십의 자리 차이(±10, ±20)와 인접 단 곱셈 값을 함께 구성합니다.
     const smartCandidates = [
         dan * (multiplier - 1),
         dan * (multiplier + 1),
         (dan - 1) * multiplier,
         (dan + 1) * multiplier,
+        correctAnswer + 10,
+        correctAnswer - 10,
+        correctAnswer + 20,
+        correctAnswer - 20,
         correctAnswer + 1,
         correctAnswer - 1,
         correctAnswer + 2,
         correctAnswer - 2
-    ].filter((num) => num >= 1 && num <= 89 && num !== correctAnswer);
+    ].filter((num) => num >= 1 && num <= 450 && num !== correctAnswer);
 
     shuffleArray(smartCandidates);
     for (const candidate of smartCandidates) {
@@ -514,9 +576,15 @@ function setupMultipleChoices(dan, multiplier, correctAnswer) {
         choiceSet.add(candidate);
     }
 
+    // 혹시 4개가 덜 찼을 경우 정답 근처 범위의 숫자로 자연스럽게 채웁니다.
+    const minFallback = Math.max(2, correctAnswer - 25);
+    const maxFallback = Math.min(440, correctAnswer + 25);
     while (choiceSet.size < 4) {
-        const randomNum = Math.floor(Math.random() * 80) + 2;
-        choiceSet.add(randomNum);
+        const span = Math.max(10, maxFallback - minFallback + 1);
+        const randomNum = Math.floor(Math.random() * span) + minFallback;
+        if (randomNum !== correctAnswer) {
+            choiceSet.add(randomNum);
+        }
     }
 
     const finalChoices = Array.from(choiceSet);
@@ -541,7 +609,7 @@ function shuffleArray(array) {
 }
 
 /* --------------------------------------------------------------------------
-   9. 정답 확인 및 점수/콤보 계산 로직
+   9. 정답 확인 및 점수/콤보 계산 (10단 이상 심화 문제는 보너스 점수 부여!)
    -------------------------------------------------------------------------- */
 function checkAnswer(userAnswer, clickedButton = null) {
     if (!gameState.isPlaying || gameState.isChecking) {
@@ -551,7 +619,6 @@ function checkAnswer(userAnswer, clickedButton = null) {
     gameState.isChecking = true;
     gameState.totalAnswered += 1;
 
-    // 10문제 도전 모드에서는 답을 고른 즉시 해당 문제의 타이머를 멈춥니다.
     if (gameConfig.mode === 'count' && gameState.timerIntervalId !== null) {
         clearInterval(gameState.timerIntervalId);
         gameState.timerIntervalId = null;
@@ -572,7 +639,10 @@ function checkAnswer(userAnswer, clickedButton = null) {
             gameState.maxCombo = gameState.combo;
         }
 
-        const earnedPoints = 10 + (gameState.combo - 1) * 2;
+        // 기본 10점 (10단 이상 또는 ×10 이상 두 자리 문제는 심화 보너스 15점!) + 콤보 보너스
+        const isAdvancedProblem = (gameState.currentDan >= 10 || gameState.currentMultiplier >= 10);
+        const basePoints = isAdvancedProblem ? 15 : 10;
+        const earnedPoints = basePoints + (gameState.combo - 1) * 2;
         gameState.score += earnedPoints;
 
         playSound('correct');
@@ -636,7 +706,6 @@ choiceButtons.forEach((btn) => {
     });
 });
 
-// 주관식 입력창 보안 필터: 숫자(0~9) 외의 문자는 입력 즉시 제거합니다.
 answerInput.addEventListener('input', () => {
     const cleanDigits = answerInput.value.replace(/[^0-9]/g, '');
     if (answerInput.value !== cleanDigits) {
@@ -674,7 +743,6 @@ answerInput.addEventListener('keydown', (event) => {
    11. 게임 종료 및 오답 복습 노트 생성 로직
    -------------------------------------------------------------------------- */
 function renderWrongNotes() {
-    // 기존 목록을 깨끗하게 비웁니다.
     wrongList.textContent = '';
 
     if (gameState.wrongAnswers.length === 0) {
@@ -687,7 +755,6 @@ function renderWrongNotes() {
 
     perfectMsg.classList.add('hidden');
 
-    // 보안을 위해 innerHTML 대신 createElement와 textContent로 안전하게 요소를 조립합니다.
     gameState.wrongAnswers.forEach((item) => {
         const li = document.createElement('li');
 
@@ -733,7 +800,7 @@ function endGame() {
         : 0;
 
     if (accuracy === 1 && gameState.totalAnswered > 0) {
-        resultTitle.textContent = '👑 완벽한 구구단 박사!';
+        resultTitle.textContent = '👑 완벽한 20단 곱셈 박사!';
         resultSubtitle.textContent = '모든 문제를 정확하게 맞혔어요! 정말 대단해요!';
     } else if (accuracy >= 0.7 && gameState.totalAnswered > 0) {
         resultTitle.textContent = '🏆 참 잘했어요!';

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <!-- 모바일, 태블릿, 전자칠판, PC 등 모든 화면 크기에 맞게 비율을 자동 조절합니다 -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>신나는 구구단 모험 - 구구단 학습 게임</title>
+    <title>신나는 구구단·20단 모험 - 곱셈 학습 게임</title>
     <!-- 화면을 예쁘게 꾸며주는 디자인 파일(style.css)을 연결합니다 -->
     <link rel="stylesheet" href="style.css">
 </head>
@@ -14,43 +14,78 @@
 
         <!-- 상단 제목 및 소리 켜기/끄기 버튼 영역 -->
         <header class="app-header">
-            <h1 class="app-title">🚀 신나는 구구단 모험</h1>
+            <h1 class="app-title">🚀 신나는 구구단·20단 모험</h1>
             <button type="button" id="sound-toggle-btn" class="sound-btn" aria-label="효과음 켜기 또는 끄기">
                 🔊 소리 켜짐
             </button>
         </header>
 
         <!-- ==========================================
-             [화면 1] 시작 화면: 단 선택 및 게임 설정
+             [화면 1] 시작 화면: 2~20단 선택 및 게임 설정
              ========================================== -->
         <main id="start-screen" class="screen">
-            <p class="welcome-text">연습하고 싶은 단과 게임 방식을 골라보세요!</p>
+            <p class="welcome-text">2단부터 20단까지! 연습할 단과 방식을 골라보세요!</p>
 
-            <!-- 1. 연습할 구구단 선택 구역 -->
+            <!-- 1. 연습할 단 선택 구역 (2단 ~ 20단) -->
             <section class="setting-group">
-                <h2 class="setting-title">1. 연습할 단 선택 <span class="sub-hint">(여러 개 선택 가능)</span></h2>
+                <h2 class="setting-title">
+                    1. 연습할 단 선택
+                    <span id="selected-dan-summary" class="sub-hint">(현재: 2~20단 전체)</span>
+                </h2>
                 
-                <!-- 전체 랜덤 버튼 (기본으로 선택되어 있음: active 클래스) -->
-                <button type="button" id="btn-dan-all" class="dan-btn all-dan-btn active" data-dan="all">
-                    🌟 전체 랜덤 도전 (2단 ~ 9단)
-                </button>
+                <!-- 한 번에 묶어서 고를 수 있는 빠른 범위 선택 버튼 3개 -->
+                <div class="preset-row">
+                    <button type="button" class="dan-btn preset-btn active" data-preset="all">
+                        🌟 전체 (2~20단)
+                    </button>
+                    <button type="button" class="dan-btn preset-btn" data-preset="basic">
+                        📗 구구단 (2~9단)
+                    </button>
+                    <button type="button" class="dan-btn preset-btn" data-preset="advanced">
+                        📘 심화 (10~20단)
+                    </button>
+                </div>
 
-                <!-- 2단부터 9단까지 개별 선택 버튼 격자 -->
+                <!-- 2단부터 20단까지 원하는 단만 콕콕 집어 여러 개 고를 수 있는 개별 버튼 격자 -->
                 <div class="dan-grid">
-                    <button type="button" class="dan-btn" data-dan="2">2단</button>
-                    <button type="button" class="dan-btn" data-dan="3">3단</button>
-                    <button type="button" class="dan-btn" data-dan="4">4단</button>
-                    <button type="button" class="dan-btn" data-dan="5">5단</button>
-                    <button type="button" class="dan-btn" data-dan="6">6단</button>
-                    <button type="button" class="dan-btn" data-dan="7">7단</button>
-                    <button type="button" class="dan-btn" data-dan="8">8단</button>
-                    <button type="button" class="dan-btn" data-dan="9">9단</button>
+                    <button type="button" class="dan-btn unit-dan-btn" data-dan="2">2단</button>
+                    <button type="button" class="dan-btn unit-dan-btn" data-dan="3">3단</button>
+                    <button type="button" class="dan-btn unit-dan-btn" data-dan="4">4단</button>
+                    <button type="button" class="dan-btn unit-dan-btn" data-dan="5">5단</button>
+                    <button type="button" class="dan-btn unit-dan-btn" data-dan="6">6단</button>
+                    <button type="button" class="dan-btn unit-dan-btn" data-dan="7">7단</button>
+                    <button type="button" class="dan-btn unit-dan-btn" data-dan="8">8단</button>
+                    <button type="button" class="dan-btn unit-dan-btn" data-dan="9">9단</button>
+                    <button type="button" class="dan-btn unit-dan-btn" data-dan="10">10단</button>
+                    <button type="button" class="dan-btn unit-dan-btn" data-dan="11">11단</button>
+                    <button type="button" class="dan-btn unit-dan-btn" data-dan="12">12단</button>
+                    <button type="button" class="dan-btn unit-dan-btn" data-dan="13">13단</button>
+                    <button type="button" class="dan-btn unit-dan-btn" data-dan="14">14단</button>
+                    <button type="button" class="dan-btn unit-dan-btn" data-dan="15">15단</button>
+                    <button type="button" class="dan-btn unit-dan-btn" data-dan="16">16단</button>
+                    <button type="button" class="dan-btn unit-dan-btn" data-dan="17">17단</button>
+                    <button type="button" class="dan-btn unit-dan-btn" data-dan="18">18단</button>
+                    <button type="button" class="dan-btn unit-dan-btn" data-dan="19">19단</button>
+                    <button type="button" class="dan-btn unit-dan-btn" data-dan="20">20단</button>
                 </div>
             </section>
 
-            <!-- 2. 게임 진행 방식 선택 구역 -->
+            <!-- 2. 뒤에 곱하는 숫자(× ?) 범위 선택 구역 -->
             <section class="setting-group">
-                <h2 class="setting-title">2. 게임 진행 방식</h2>
+                <h2 class="setting-title">2. 곱하는 숫자(× ?) 범위</h2>
+                <div class="option-row">
+                    <button type="button" class="option-btn range-btn active" data-max-mul="9">
+                        🔢 × 9까지 (기본)
+                    </button>
+                    <button type="button" class="option-btn range-btn" data-max-mul="20">
+                        🚀 × 20까지 (20단 확장)
+                    </button>
+                </div>
+            </section>
+
+            <!-- 3. 게임 진행 방식 선택 구역 -->
+            <section class="setting-group">
+                <h2 class="setting-title">3. 게임 진행 방식</h2>
                 <div class="option-row">
                     <button type="button" class="option-btn mode-btn active" data-mode="count">
                         🎯 10문제 도전
@@ -61,9 +96,9 @@
                 </div>
             </section>
 
-            <!-- 3. 정답 입력 방식 선택 구역 -->
+            <!-- 4. 정답 입력 방식 선택 구역 -->
             <section class="setting-group">
-                <h2 class="setting-title">3. 정답 입력 방식</h2>
+                <h2 class="setting-title">4. 정답 입력 방식</h2>
                 <div class="option-row">
                     <button type="button" class="option-btn input-type-btn active" data-input="choice">
                         👆 객관식 (보기 클릭)
@@ -96,23 +131,22 @@
                 <div id="timer-bar" class="timer-bar"></div>
             </div>
 
-            <!-- 구구단 문제가 크게 나오는 카드 -->
+            <!-- 곱셈 문제가 크게 나오는 카드 -->
             <div id="question-card" class="question-card">
-                <div id="question-text" class="question-text">2 × 3 = ?</div>
+                <div id="question-text" class="question-text">12 × 15 = ?</div>
                 <p id="feedback-text" class="feedback-text">정답을 골라보세요!</p>
             </div>
 
             <!-- [입력 방식 A] 4지선다 객관식 보기 버튼 4개 -->
             <div id="choices-area" class="choices-grid">
-                <button type="button" class="choice-btn" data-index="0">6</button>
-                <button type="button" class="choice-btn" data-index="1">8</button>
-                <button type="button" class="choice-btn" data-index="2">9</button>
-                <button type="button" class="choice-btn" data-index="3">12</button>
+                <button type="button" class="choice-btn" data-index="0">160</button>
+                <button type="button" class="choice-btn" data-index="1">170</button>
+                <button type="button" class="choice-btn" data-index="2">180</button>
+                <button type="button" class="choice-btn" data-index="3">190</button>
             </div>
 
-            <!-- [입력 방식 B] 주관식 직접 숫자 입력창 (주관식 선택 시에만 보임) -->
+            <!-- [입력 방식 B] 주관식 직접 숫자 입력창 (20x20=400까지 최대 3자리 입력) -->
             <div id="typing-area" class="typing-box hidden">
-                <!-- 보안을 위해 숫자만 최대 3자리까지 입력받으며 자동완성을 끕니다 -->
                 <input
                     type="text"
                     id="answer-input"
@@ -137,7 +171,7 @@
         <section id="result-screen" class="screen hidden">
             <div class="result-header">
                 <h2 id="result-title" class="result-title">🏆 참 잘했어요!</h2>
-                <p id="result-subtitle" class="result-subtitle">꾸준히 연습하면 구구단 박사가 될 수 있어요!</p>
+                <p id="result-subtitle" class="result-subtitle">꾸준히 연습하면 곱셈 박사가 될 수 있어요!</p>
             </div>
 
             <!-- 최종 점수, 맞힌 문제 수, 최고 콤보 요약 카드 3칸 -->
@@ -180,7 +214,7 @@
 
     </div>
 
-    <!-- 2단계에서 만들 두뇌 역할의 자바스크립트(script.js) 파일을 미리 연결해 둡니다 -->
+    <!-- 게임 동작을 담당하는 자바스크립트(script.js) 파일 연결 -->
     <script src="script.js" defer></script>
 </body>
 </html>
